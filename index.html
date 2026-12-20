@@ -38,7 +38,7 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;padding:0}
 body{background:var(--paper);color:var(--ink);font-family:"Instrument",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
-.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(140px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(190px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))}
 button,input,textarea{font:inherit}
 button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -85,7 +85,15 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
 .empty{border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--soft)}
 .empty strong{display:block;color:var(--ink);font-family:"Bricolage",sans-serif;font-size:18px;margin-bottom:4px}
 
-.foot{margin-top:28px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
+.remind{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.remind strong{font-family:"Bricolage",sans-serif;font-weight:700;font-size:16px}
+.remind p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+.remind.on{border-color:var(--green)}
+.remind-code{margin-top:10px;background:var(--card);border:1px solid var(--green);border-radius:14px;padding:12px 14px;font-size:14px}
+.remind-code p{margin:0 0 8px}
+.remind-code b{font-weight:600}
+.remind-code textarea{width:100%;font:12px/1.4 ui-monospace,Menlo,monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none;margin-bottom:8px}
+.foot{margin-top:20px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
 .foot button{background:none;border:0;padding:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:13px}
 
 /* ---- barre de saisie fixée en bas, au pouce ---- */
@@ -131,6 +139,19 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   </div>
 
   <div id="list"></div>
+
+  <div class="remind" id="remindBox">
+    <div>
+      <strong>Rappel du matin</strong>
+      <p id="remindText">Vers 7h, Kapòk te dit ce que tu as à faire dans la journée.</p>
+    </div>
+    <button class="op" id="remindBtn">Activer</button>
+  </div>
+  <div class="remind-code hidden" id="remindCode">
+    <p><b>Dernière étape :</b> copie ce code et colle-le dans ta conversation avec Claude. Le rappel sera activé juste après.</p>
+    <textarea id="remindJson" readonly rows="4"></textarea>
+    <button class="op" id="copyBtn">Copier le code</button>
+  </div>
 
   <div class="foot">
     <button id="exportBtn">Sauvegarder mes tâches</button>
@@ -181,7 +202,16 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
 
   /* ================= stockage (sur le téléphone) ================= */
   function load(){ try{ var a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){ toast("Mémoire du téléphone pleine : sauvegarde impossible."); } badge(); }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(items)); }catch(e){ toast("Mémoire du téléphone pleine : sauvegarde impossible."); } badge(); mirror(); }
+  function mirror(){
+    try{
+      var req = indexedDB.open("kapok", 1);
+      req.onupgradeneeded = function(){ req.result.createObjectStore("kv"); };
+      req.onsuccess = function(){
+        try{ var db = req.result, tx = db.transaction("kv","readwrite"); tx.objectStore("kv").put(items, "items"); tx.oncomplete = function(){ db.close(); }; }catch(e){}
+      };
+    }catch(e){}
+  }
   function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
   function find(id){ for(var i=0;i<items.length;i++) if(items[i].id === id) return items[i]; return null; }
 
@@ -231,7 +261,9 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     function cut(re){ s = s.replace(re, " "); }
 
     // jours relatifs
-    if(/\bapr[eè]s[- ]demain\b/i.test(s)){ due = addDays(2); cut(/\bapr[eè]s[- ]demain\b/ig); }
+    if(/(^|\s)hier(\s|$)/i.test(s)){ due = addDays(-1); cut(/(^|\s)hier(?=\s|$)/ig); }
+    if(due){}
+    else if(/\bapr[eè]s[- ]demain\b/i.test(s)){ due = addDays(2); cut(/\bapr[eè]s[- ]demain\b/ig); }
     else if(/\bdemain\b/i.test(s)){ due = addDays(1); cut(/\b(demain|demain matin|demain soir)\b/ig); }
     if(/\b(aujourd'?hui|ce matin|ce soir|ce midi|cet apr[eè]s[- ]midi|tout de suite|maintenant)\b/i.test(s)){
       if(!due) due = today();
@@ -609,6 +641,45 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   });
   window.addEventListener("appinstalled", function(){ $("install").classList.add("hidden"); toast("Kapòk est sur ton écran d'accueil."); });
 
+  /* ================= rappel du matin ================= */
+  var VAPID = "BMymI_eChC446o1ho1Q27IoZBUOJwMaDyGB885bxC4r2ZE-xAlIT1dw5KKsXtgdzk_TP2De2cJfHMGKpu6aT5Og";
+  function b64ToBytes(b){ var pad = "=".repeat((4 - b.length % 4) % 4), s = atob((b + pad).replace(/-/g,"+").replace(/_/g,"/")); var a = new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i] = s.charCodeAt(i); return a; }
+  function remindState(){
+    var on = false; try{ on = localStorage.getItem("kapok.remind") === "1"; }catch(e){}
+    $("remindBox").classList.toggle("on", on);
+    $("remindBtn").textContent = on ? "Revoir le code" : "Activer";
+    $("remindText").textContent = on ? "Activé sur ce téléphone. Vers 7h, Kapòk te dit ce que tu as à faire." : "Vers 7h, Kapòk te dit ce que tu as à faire dans la journée.";
+  }
+  $("remindBtn").addEventListener("click", function(){
+    var canPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    if(!canPush){
+      toast(ios && !standalone ? "Ouvre Kapòk depuis son icône sur ton écran d'accueil, puis réessaie." : "Ce téléphone ne permet pas les rappels.");
+      return;
+    }
+    var btn = this; btn.disabled = true;
+    Notification.requestPermission().then(function(p){
+      if(p !== "granted"){ throw new Error(p === "denied" ? "refus" : "ignore"); }
+      return navigator.serviceWorker.ready;
+    }).then(function(reg){
+      return reg.pushManager.getSubscription().then(function(sub){
+        return sub || reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64ToBytes(VAPID)});
+      });
+    }).then(function(sub){
+      $("remindJson").value = JSON.stringify(sub);
+      $("remindCode").classList.remove("hidden");
+      try{ localStorage.setItem("kapok.remind","1"); }catch(e){}
+      remindState(); mirror();
+      $("remindCode").scrollIntoView({behavior:"smooth", block:"center"});
+    }).catch(function(e){
+      toast(e && e.message === "refus" ? "Notifications refusées. Autorise-les pour Kapòk dans Réglages > Notifications." : "Activation impossible pour l'instant. Réessaie.");
+    }).then(function(){ btn.disabled = false; });
+  });
+  $("copyBtn").addEventListener("click", function(){
+    var v = $("remindJson").value;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ toast("Code copié. Colle-le dans ta conversation avec Claude."); })
+      .catch(function(){ $("remindJson").select(); toast("Sélectionne le code et copie-le."); });
+  });
+
   /* ================= pastille sur l'icône ================= */
   function badge(){
     try{
@@ -623,7 +694,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   }
 
   /* ================= démarrage ================= */
-  render(); badge(); grow();
+  render(); badge(); grow(); mirror(); remindState();
   var lastDay = today();
   function refreshDay(){ if(today() !== lastDay){ lastDay = today(); render(); badge(); } }
   setInterval(refreshDay, 60000);
