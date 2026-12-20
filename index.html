@@ -74,6 +74,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .when{font-size:13px;color:var(--soft);margin:2px 0 0}
 .when .late{color:var(--rec);font-weight:600}
 .when .hot{color:var(--ochre);font-weight:600}
+.where{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:13px;color:var(--green);text-decoration:none;font-weight:600;max-width:100%}
+.where svg{width:13px;height:13px;flex:0 0 auto}
+.where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item.idea{border-left:3px solid var(--green)}
 .item.idea .title{font-family:"Bricolage",sans-serif;font-weight:700}
 .ops{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
@@ -82,6 +85,33 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .edit{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;margin-top:6px}
 input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 10px;font-size:16px}
 
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.cal-head h2{font-family:"Bricolage",sans-serif;font-weight:700;font-size:20px;margin:0;letter-spacing:-.01em}
+.cal-nav{display:flex;gap:6px}
+.cal-nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:18px;line-height:1;padding:0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:12px;color:var(--soft);padding:2px 0 4px}
+.cal-cell{position:relative;height:52px;align-self:stretch;justify-content:flex-start;border-radius:12px;border:1px solid transparent;background:var(--card);color:var(--ink);cursor:pointer;padding:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}
+.cal-cell.out{background:transparent;color:var(--soft);opacity:.55}
+.cal-cell.past .num{color:var(--soft)}
+.cal-cell.today .num{background:var(--ink);color:var(--paper);border-radius:999px;min-width:26px;padding:0 6px;font-weight:600}
+.cal-cell.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.cal-cell.target{border-color:var(--green);border-style:dashed}
+.cal-cell.over{background:color-mix(in srgb,var(--green) 22%,var(--card));border-color:var(--green);border-style:solid}
+.cal-cell .num{line-height:26px}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.dots i.late{background:var(--rec)}
+.dots i.hot{background:var(--ochre)}
+.dots b{font-size:10px;line-height:6px;color:var(--soft);font-weight:600}
+.cal-day{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 8px}
+.cal-day h3{font-family:"Bricolage",sans-serif;font-weight:700;font-size:17px;margin:0}
+.cal-day span{font-size:13px;color:var(--soft)}
+.moving{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+.moving button{background:none;border:1px solid var(--paper);color:var(--paper);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+.cal-list .item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.item.lifting{opacity:.35}
+.ghost{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--paper);border-radius:12px;padding:8px 12px;font-weight:600;font-size:14px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-50%,-130%)}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--soft)}
 .empty strong{display:block;color:var(--ink);font-family:"Bricolage",sans-serif;font-size:18px;margin-bottom:4px}
 
@@ -133,6 +163,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   <div class="tabs" role="tablist" id="tabs">
     <button class="tab" role="tab" data-v="jour" aria-selected="true">Aujourd'hui<span class="n" id="nJour"></span></button>
     <button class="tab" role="tab" data-v="semaine" aria-selected="false">Cette semaine<span class="n" id="nSemaine"></span></button>
+    <button class="tab" role="tab" data-v="cal" aria-selected="false">Calendrier</button>
     <button class="tab" role="tab" data-v="plustard" aria-selected="false">Plus tard<span class="n" id="nPlustard"></span></button>
     <button class="tab" role="tab" data-v="idees" aria-selected="false">Idées<span class="n" id="nIdees"></span></button>
     <button class="tab" role="tab" data-v="fait" aria-selected="false">Fait</button>
@@ -183,6 +214,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   var JOURS = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
   var MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   var items = load(), view = "jour", open = {}, editing = {};
+  var calMonth = null, calDay = null, moving = null;
 
   /* ================= dates ================= */
   function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
@@ -309,6 +341,18 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     if(/\b(soir)\b/i.test(s)){ if(!time) time = "19:00"; cut(/\b(le |dans la )?soir\b/ig); }
     if(/\bapr[eè]s[- ]midi\b/i.test(s)){ if(!time) time = "14:00"; cut(/\b(l'|dans l')?apr[eè]s[- ]midi\b/ig); }
 
+    // lieu : une adresse (« au 12 rue … ») ou une commune (« à Matoury »)
+    var lieu = null;
+    if((m = s.match(/(?:^|\s)(?:au |à |a |chez |)(\d{1,4}(?:\s?(?:bis|ter))?,?\s+(?:rue|avenue|av\.?|boulevard|bd|chemin|route|impasse|all[ée]e|place|lotissement|lot\.?|cit[ée]|r[ée]sidence|quai)\s+[^,;.!?]+)/i))){
+      lieu = m[1].trim(); s = s.replace(m[0], " ");
+    }
+    var VILLES = "Cayenne|Matoury|R[ée]mire[- ]Montjoly|R[ée]mire|Montjoly|Kourou|Macouria|Tonate|Montsin[ée]ry|Roura|Cacao|Sinnamary|Iracoubo|Saint[- ]Laurent(?:[- ]du[- ]Maroni)?|Mana|Awala|Saint[- ]Georges|R[ée]gina|Maripasoula|Apatou|Grand[- ]Santi|Papa[ïi]chton|Saül|Ouanary|Camopi|Soula|Balata|Collery|Degrad[- ]des[- ]Cannes";
+    if(!lieu && (m = s.match(new RegExp("(?:^|\\s)(à|a|sur|vers|au bourg de|de|du côté de)\\s+(" + VILLES + ")(?=\\s|$|[,.])", "i")))){
+      lieu = m[2].replace(/\s+/g," ");
+      lieu = lieu.charAt(0).toUpperCase() + lieu.slice(1);
+      if(!/^de$/i.test(m[1])) s = s.replace(m[0], " ");   // « le client de Matoury » garde son nom
+    }
+
     // priorité
     if(/\b(urgent|urgence|important|absolument|sans faute|vite|en priorit[ée]|prioritaire)\b/i.test(s)){
       prio = "haute"; cut(/\b(c'est )?(urgent|urgence|important|absolument|sans faute|vite|en priorit[ée]|prioritaire)\b/ig);
@@ -330,7 +374,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       "dépose":"déposer","prépare":"préparer",commande:"commander","vérifie":"vérifier","récupère":"récupérer",contacte:"contacter",termine:"terminer"};
     title = title.replace(/^que j(?:e |')(\S+)/i, function(all, v){ return SUBJ[v.toLowerCase()] || all; });
     if(!title) title = part.trim();
-    return {title: cap(title).slice(0,120), type: idea ? "idee" : "tache", due: idea ? null : due, time: idea ? null : time, priority: prio, explicitDate: !!due};
+    return {title: cap(title).slice(0,120), type: idea ? "idee" : "tache", due: idea ? null : due, time: idea ? null : time, priority: prio, explicitDate: !!due, lieu: lieu};
   }
 
   function futureDate(day, monthIndex){
@@ -350,6 +394,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
         if(u.explicitDate){ prev.due = u.due; lastDue = u.due; }
         if(u.time && !prev.time) prev.time = u.time;
         if(u.priority === "haute") prev.priority = "haute";
+        if(u.lieu && !prev.lieu) prev.lieu = u.lieu;
         return;
       }
       if(u.type === "tache"){
@@ -382,6 +427,11 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   var CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 
+  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+  function mapsUrl(lieu){
+    var q = /guyane|973\d\d/i.test(lieu) ? lieu : lieu + ", Guyane";
+    return (ios ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=") + encodeURIComponent(q);
+  }
   function row(x){
     var idea = x.type !== "tache", when = "", ops = "";
     if(!idea){
@@ -394,12 +444,17 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       if(x.priority === "haute" && !x.done) bits.push('<span class="hot">important</span>');
       if(bits.length) when = '<p class="when">' + bits.join(" · ") + '</p>';
     }
-    var titleHtml = editing[x.id]
+    if(x.lieu && editing[x.id] !== "lieu") when += '<a class="where" href="' + mapsUrl(x.lieu) + '" target="_blank" rel="noopener">' + PIN + '<span>' + esc(x.lieu) + '</span></a>';
+    var titleHtml = editing[x.id] === "title"
       ? '<input class="edit" data-a="title" data-id="' + x.id + '" value="' + esc(x.title) + '" aria-label="Modifier le texte" enterkeyhint="done">'
       : '<p class="title">' + esc(x.title) + '</p>';
 
     if(open[x.id]){
-      if(editing[x.id] === "date"){
+      if(editing[x.id] === "lieu"){
+        ops = '<input class="edit-lieu edit" data-a="lieu" data-id="' + x.id + '" value="' + esc(x.lieu || "") + '" placeholder="Adresse ou lieu" aria-label="Lieu" enterkeyhint="done" style="flex:1 1 100%">' +
+              '<button class="op" data-a="lieuok" data-id="' + x.id + '">Enregistrer</button>' +
+              (x.lieu ? '<button class="op danger" data-a="nolieu" data-id="' + x.id + '">Retirer le lieu</button>' : '');
+      } else if(editing[x.id] === "date"){
         ops = '<input type="date" data-a="setdate" data-id="' + x.id + '" value="' + esc(x.due || today()) + '" aria-label="Nouveau jour">' +
               '<button class="op" data-a="nodate" data-id="' + x.id + '">Sans date</button>';
       } else if(idea){
@@ -410,8 +465,9 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
         ops = (x.done ? '' :
                 (x.due !== today() ? '<button class="op" data-a="today" data-id="' + x.id + '">Aujourd\'hui</button>' : '') +
                 (x.due !== addDays(1) ? '<button class="op" data-a="tomorrow" data-id="' + x.id + '">Demain</button>' : '') +
-                '<button class="op" data-a="date" data-id="' + x.id + '">Autre jour</button>' +
-                '<button class="op" data-a="prio" data-id="' + x.id + '">' + (x.priority === "haute" ? "Pas important" : "Important") + '</button>') +
+                (view === "cal" ? '<button class="op" data-a="move" data-id="' + x.id + '">Déplacer</button>' : '<button class="op" data-a="date" data-id="' + x.id + '">Autre jour</button>') +
+                '<button class="op" data-a="prio" data-id="' + x.id + '">' + (x.priority === "haute" ? "Pas important" : "Important") + '</button>' +
+                '<button class="op" data-a="setlieu" data-id="' + x.id + '">' + (x.lieu ? "Changer le lieu" : "Ajouter un lieu") + '</button>') +
               '<button class="op" data-a="edit" data-id="' + x.id + '">Modifier</button>' +
               '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button>';
       }
@@ -437,6 +493,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     $("nJour").textContent = by.jour.length || ""; $("nSemaine").textContent = by.semaine.length || "";
     $("nPlustard").textContent = by.plustard.length || ""; $("nIdees").textContent = by.idees.length || "";
 
+    if(view === "cal"){ renderCal(); return; }
     var list = by[view], html = "";
     if(view === "idees") list.sort(function(a,b){ return (b.createdAt||"") > (a.createdAt||"") ? 1 : -1; });
     else if(view === "fait") list.sort(function(a,b){ return (b.doneAt||"") > (a.doneAt||"") ? 1 : -1; }), list = list.slice(0,60);
@@ -469,8 +526,114 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     var ed = document.querySelector(".edit"); if(ed){ ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
   }
 
+  function renderCal(){
+    if(!calDay) calDay = today();
+    if(!calMonth){ var c = parse(calDay); calMonth = new Date(c.getFullYear(), c.getMonth(), 1, 12); }
+    var y = calMonth.getFullYear(), m = calMonth.getMonth();
+    var byDay = {};
+    items.forEach(function(x){ if(x.type === "tache" && x.due){ (byDay[x.due] = byDay[x.due] || []).push(x); } });
+
+    var first = new Date(y, m, 1, 12), lead = (first.getDay() + 6) % 7;   // semaine qui commence le lundi
+    var start = new Date(y, m, 1 - lead, 12), cells = "", t = today();
+    var weeks = Math.ceil((lead + new Date(y, m+1, 0).getDate()) / 7);
+    for(var i=0;i<weeks*7;i++){
+      var d = new Date(start); d.setDate(start.getDate() + i);
+      var k = iso(d), list = byDay[k] || [], openT = list.filter(function(x){ return !x.done; });
+      var dots = openT.slice(0,3).map(function(x){ return '<i class="' + (k < t ? "late" : x.priority === "haute" ? "hot" : "") + '"></i>'; }).join("") + (openT.length > 3 ? "<b>+</b>" : "");
+      var label = d.getDate() + " " + MOIS[d.getMonth()] + (openT.length ? ", " + openT.length + " à faire" : "");
+      cells += '<button class="cal-cell' + (d.getMonth() !== m ? " out" : "") + (k < t ? " past" : "") + (k === t ? " today" : "") + (k === calDay ? " sel" : "") + (moving ? " target" : "") +
+               '" data-day="' + k + '" aria-label="' + label + '"><span class="num">' + d.getDate() + '</span><span class="dots">' + dots + '</span></button>';
+    }
+    var dow = ["L","M","M","J","V","S","D"].map(function(x){ return '<div class="cal-dow">' + x + '</div>'; }).join("");
+    var mv = moving ? find(moving) : null;
+    var dayItems = (byDay[calDay] || []).slice().sort(function(a,b){ return (!!a.done - !!b.done) || byWhen(a,b); });
+    var openN = dayItems.filter(function(x){ return !x.done; }).length;
+
+    var html = (mv ? '<div class="moving"><span>Touche le jour où mettre « ' + esc(mv.title) + ' »</span><button data-cal="cancel">Annuler</button></div>' : '') +
+      '<div class="cal-head"><h2>' + cap(MOIS[m]) + ' ' + y + '</h2><div class="cal-nav">' +
+      '<button data-cal="prev" aria-label="Mois précédent">‹</button><button data-cal="next" aria-label="Mois suivant">›</button></div></div>' +
+      '<div class="cal-grid">' + dow + cells + '</div>' +
+      '<div class="cal-day"><h3>' + esc(cap(dayName(calDay))) + '</h3><span>' + (openN ? openN + " à faire" : dayItems.length ? "tout est fait" : "") + '</span></div>' +
+      '<div class="cal-list">' + (dayItems.length ? dayItems.map(row).join("") :
+        '<div class="empty"><strong>Rien ce jour-là</strong>Dicte une tâche maintenant : elle sera mise ' + (calDay === t ? "aujourd'hui" : "à ce jour") + '.</div>') + '</div>' +
+      (dayItems.length ? '<p class="hint" style="padding:0;margin-top:10px">Pour changer le jour d\'une tâche, garde le doigt appuyé dessus et fais-la glisser sur le calendrier.</p>' : '');
+    $("list").innerHTML = html;
+    $("draft").placeholder = calDay === t ? "Ajouter pour aujourd'hui…" : "Ajouter pour " + dayName(calDay) + "…";
+    var ed = document.querySelector(".edit"); if(ed){ ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+  }
+
+  function moveTo(id, day){
+    var x = find(id); moving = null; open = {}; editing = {};
+    if(!x || x.due === day){ render(); return; }
+    var before = x.due;
+    update(id, {due: day});
+    toast("Déplacé à " + dayName(day) + ".", "Annuler", function(){ update(id, {due: before}); });
+  }
+
+  $("list").addEventListener("click", function(e){
+    var c = e.target.closest("[data-cal]"), cell = e.target.closest(".cal-cell");
+    if(c){
+      var a = c.getAttribute("data-cal");
+      if(a === "prev") calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1, 12);
+      if(a === "next") calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1, 12);
+      if(a === "cancel") moving = null;
+      render(); return;
+    }
+    if(cell){
+      var k = cell.getAttribute("data-day");
+      if(moving){ moveTo(moving, k); return; }
+      calDay = k; open = {}; editing = {};
+      var d = parse(k); if(d.getMonth() !== calMonth.getMonth()) calMonth = new Date(d.getFullYear(), d.getMonth(), 1, 12);
+      render();
+    }
+  });
+
+  /* glisser une tâche sur un autre jour (appui long) */
+  var drag = null;
+  $("list").addEventListener("pointerdown", function(e){
+    if(view !== "cal" || moving) return;
+    var it = e.target.closest(".cal-list .item"); if(!it || e.target.closest("button, input")) return;
+    var body = it.querySelector("[data-id]"); if(!body) return;
+    var id = body.getAttribute("data-id"), x = find(id); if(!x || x.type !== "tache") return;
+    drag = {id:id, el:it, x0:e.clientX, y0:e.clientY, on:false, over:null};
+    drag.timer = setTimeout(function(){
+      if(!drag) return;
+      drag.on = true; it.classList.add("lifting");
+      var g = document.createElement("div"); g.className = "ghost"; g.textContent = x.title; document.body.appendChild(g); drag.ghost = g;
+      g.style.left = drag.x0 + "px"; g.style.top = drag.y0 + "px";
+      Array.prototype.forEach.call(document.querySelectorAll(".cal-cell"), function(c){ c.classList.add("target"); });
+      try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+    }, 320);
+  });
+  document.addEventListener("pointermove", function(e){
+    if(!drag) return;
+    if(!drag.on){ if(Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 10){ clearTimeout(drag.timer); drag = null; } return; }
+    drag.ghost.style.left = e.clientX + "px"; drag.ghost.style.top = e.clientY + "px";
+    var el = document.elementFromPoint(e.clientX, e.clientY), cell = el && el.closest(".cal-cell");
+    if(drag.over && drag.over !== cell) drag.over.classList.remove("over");
+    if(cell){ cell.classList.add("over"); drag.over = cell; } else drag.over = null;
+  });
+  document.addEventListener("touchmove", function(e){ if(drag && drag.on) e.preventDefault(); }, {passive:false});
+  function endDrag(e, cancelled){
+    if(!drag) return;
+    clearTimeout(drag.timer);
+    var d = drag; drag = null;
+    if(!d.on) return;
+    if(d.ghost) d.ghost.remove();
+    d.el.classList.remove("lifting");
+    suppressClick = true; setTimeout(function(){ suppressClick = false; }, 80);
+    if(!cancelled && d.over){ moveTo(d.id, d.over.getAttribute("data-day")); }
+    else render();
+  }
+  var suppressClick = false;
+  document.addEventListener("pointerup", function(e){ endDrag(e, false); });
+  document.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+  document.addEventListener("click", function(e){ if(suppressClick){ e.stopPropagation(); e.preventDefault(); suppressClick = false; } }, true);
+  document.addEventListener("contextmenu", function(e){ if(view === "cal" && e.target.closest(".cal-list")) e.preventDefault(); });
+
   function show(v){
-    view = v; open = {}; editing = {};
+    view = v; open = {}; editing = {}; moving = null;
+    if(v !== "cal") $("draft").placeholder = DEFAULT_PH;
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(t){ t.setAttribute("aria-selected", t.getAttribute("data-v") === v ? "true" : "false"); });
     render(); window.scrollTo(0,0);
   }
@@ -479,7 +642,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   function update(id, p){ var x = find(id); if(!x) return; Object.assign(x, p); save(); render(); }
 
   $("list").addEventListener("click", function(e){
-    if(e.target.closest("input")) return;
+    if(e.target.closest("input, a")) return;
     var b = e.target.closest("[data-a]"); if(!b) return;
     var a = b.getAttribute("data-a"), id = b.getAttribute("data-id"), x = find(id); if(!x) return;
     if(a === "open"){ if(editing[id]) return; var was = open[id]; open = {}; editing = {}; if(!was) open[id] = true; render(); return; }
@@ -488,9 +651,13 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     else if(a === "today"){ open = {}; update(id, {due: today()}); toast("Pour aujourd'hui."); }
     else if(a === "tomorrow"){ open = {}; update(id, {due: addDays(1)}); toast("Reporté à demain."); }
     else if(a === "date"){ editing[id] = "date"; render(); }
+    else if(a === "move"){ moving = id; open = {}; render(); window.scrollTo({top:0, behavior:"smooth"}); }
     else if(a === "nodate"){ open = {}; editing = {}; update(id, {due: null}); toast("Rangé dans « Plus tard »."); }
     else if(a === "prio"){ update(id, {priority: x.priority === "haute" ? "moyenne" : "haute"}); }
     else if(a === "edit"){ editing[id] = "title"; render(); }
+    else if(a === "setlieu"){ editing[id] = "lieu"; render(); }
+    else if(a === "lieuok"){ var li = document.querySelector('input[data-a="lieu"][data-id="' + id + '"]'); commitLieu(li); }
+    else if(a === "nolieu"){ editing = {}; update(id, {lieu: null}); toast("Lieu retiré."); }
     else if(a === "totask"){ open = {}; update(id, {type:"tache", due: today()}); toast("Ajouté à aujourd'hui."); }
     else if(a === "del"){
       var copy = JSON.parse(JSON.stringify(x));
@@ -505,17 +672,30 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       update(id, {due: inp.value}); toast("Prévu " + dayName(inp.value) + ".");
     }
   });
+  function commitLieu(inp){
+    if(!inp) return;
+    var id = inp.getAttribute("data-id"), v = inp.value.trim().slice(0,140);
+    editing = {}; open = {}; update(id, {lieu: v || null}); if(v) toast("Lieu enregistré.");
+  }
   function commitTitle(inp){
     var id = inp.getAttribute("data-id"), v = inp.value.trim();
     editing = {}; if(v) update(id, {title: v}); else render();
   }
   $("list").addEventListener("keydown", function(e){
     if(e.target.classList.contains("edit")){
-      if(e.key === "Enter"){ e.preventDefault(); commitTitle(e.target); }
+      var isLieu = e.target.getAttribute("data-a") === "lieu";
+      if(e.key === "Enter"){ e.preventDefault(); isLieu ? commitLieu(e.target) : commitTitle(e.target); }
       if(e.key === "Escape"){ editing = {}; render(); }
     }
   });
-  $("list").addEventListener("focusout", function(e){ if(e.target.classList.contains("edit")) commitTitle(e.target); });
+  $("list").addEventListener("focusout", function(e){
+    var inp = e.target; if(!inp.classList.contains("edit")) return;
+    var id = inp.getAttribute("data-id");
+    if(inp.getAttribute("data-a") === "lieu"){
+      // laisser passer un appui sur « Enregistrer » ou « Retirer le lieu »
+      setTimeout(function(){ if(editing[id] === "lieu") commitLieu(inp); }, 180);
+    } else if(editing[id] === "title") commitTitle(inp);
+  });
 
   /* ================= toast ================= */
   function toast(m, actionLabel, action){
@@ -534,6 +714,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
 
   /* ================= saisie ================= */
   var draft = $("draft"), sendBtn = $("save");
+  var DEFAULT_PH = draft.placeholder;
   function grow(){ draft.style.height = "auto"; draft.style.height = Math.min(draft.scrollHeight, 140) + "px"; sendBtn.disabled = !draft.value.trim(); }
   draft.addEventListener("input", grow);
   draft.addEventListener("keydown", function(e){ if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); add(); } });
@@ -543,14 +724,19 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     var raw = draft.value.trim(); if(!raw) return;
     if(listening) stopRec();
     var found = interpret(raw), now = new Date().toISOString();
+    if(view === "cal" && calDay){
+      var anyDate = found.some(function(f){ return f.explicitDate; });
+      if(!anyDate) found.forEach(function(f){ if(f.type === "tache") f.due = calDay; });
+    }
     found.forEach(function(f){
-      items.push({id:newId(), createdAt:now, raw:raw, title:f.title, type:f.type, due:f.due, time:f.time, priority:f.priority, done:false, doneAt:null});
+      items.push({id:newId(), createdAt:now, raw:raw, title:f.title, type:f.type, due:f.due, time:f.time, priority:f.priority, lieu:f.lieu || null, done:false, doneAt:null});
     });
     save();
     draft.value = ""; grow();
     var first = found[0];
     var target = bucket({type:first.type, due:first.due, done:false});
-    if(target !== view) show(target); else render();
+    if(view === "cal"){ if(first.due){ calDay = first.due; var fd = parse(first.due); calMonth = new Date(fd.getFullYear(), fd.getMonth(), 1, 12); } render(); }
+    else if(target !== view) show(target); else render();
     if(found.length > 1) toast(found.length + " choses ajoutées.");
     else toast(first.type === "idee" ? "Gardé dans tes idées." : "Ajouté pour " + dayName(first.due) + (first.time ? " à " + fmtTime(first.time) : "") + ".");
   }

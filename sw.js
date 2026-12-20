@@ -1,6 +1,6 @@
 // Kapòk — fonctionne sans réseau, et affiche le rappel du matin.
 // Changer VERSION à chaque mise à jour.
-const VERSION = "kapok-v3-1";
+const VERSION = "kapok-v4-1";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/maskable-512.png",
@@ -57,7 +57,7 @@ async function morningMessage() {
   const first = todo[0];
   return {
     title: "Aujourd'hui : " + todo.length + " chose" + (todo.length > 1 ? "s" : "") + " à faire" + (late ? ", dont " + late + " en retard" : ""),
-    body: "Commence par : " + first.title + (first.time ? " à " + fmtTime(first.time) : "")
+    body: "Commence par : " + first.title + (first.time ? " à " + fmtTime(first.time) : "") + (first.lieu ? " · " + first.lieu : "")
   };
 }
 
