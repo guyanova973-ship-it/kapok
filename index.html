@@ -77,6 +77,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .where{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:13px;color:var(--green);text-decoration:none;font-weight:600;max-width:100%}
 .where svg{width:13px;height:13px;flex:0 0 auto}
 .where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{flex:0 0 auto;width:34px;height:34px;margin:-4px -6px 0 0;border:0;background:transparent;color:var(--soft);border-radius:50%;cursor:pointer;display:grid;place-items:center;padding:0}
+.more svg{width:20px;height:20px}
+.item.isopen .more{background:var(--paper);color:var(--ink)}
+.form{display:grid;gap:8px;margin-top:10px}
+.form label{display:grid;gap:3px;font-size:12px;color:var(--soft)}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;min-height:42px}
+.fld:focus{outline:none;border-color:var(--focus)}
+.form .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.op.main{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
 .item.idea{border-left:3px solid var(--green)}
 .item.idea .title{font-family:"Bricolage",sans-serif;font-weight:700}
 .ops{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
@@ -432,6 +442,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     var q = /guyane|973\d\d/i.test(lieu) ? lieu : lieu + ", Guyane";
     return (ios ? "https://maps.apple.com/?q=" : "https://www.google.com/maps/search/?api=1&query=") + encodeURIComponent(q);
   }
+  var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
   function row(x){
     var idea = x.type !== "tache", when = "", ops = "";
     if(!idea){
@@ -450,6 +461,18 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       : '<p class="title">' + esc(x.title) + '</p>';
 
     if(open[x.id]){
+      if(editing[x.id] === "full"){
+        ops = '<div class="form" data-form="' + x.id + '">' +
+          '<label>Texte<input class="fld" data-f="title" value="' + esc(x.title) + '" enterkeyhint="done"></label>' +
+          (idea ? '' :
+            '<div class="row2"><label>Jour<input class="fld" type="date" data-f="due" value="' + esc(x.due || "") + '"></label>' +
+            '<label>Heure<input class="fld" type="time" data-f="time" value="' + esc(x.time || "") + '"></label></div>') +
+          '<label>Lieu<input class="fld" data-f="lieu" value="' + esc(x.lieu || "") + '" placeholder="Adresse ou commune" enterkeyhint="done"></label>' +
+          '<div class="btns"><button class="op main" data-a="saveform" data-id="' + x.id + '">Enregistrer</button>' +
+          '<button class="op" data-a="cancelform" data-id="' + x.id + '">Annuler</button>' +
+          '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button></div></div>';
+        return '<div class="item isopen' + (x.done ? " done" : "") + (idea ? " idea" : "") + '"><div class="body" style="cursor:default">' + ops + '</div></div>';
+      }
       if(editing[x.id] === "lieu"){
         ops = '<input class="edit-lieu edit" data-a="lieu" data-id="' + x.id + '" value="' + esc(x.lieu || "") + '" placeholder="Adresse ou lieu" aria-label="Lieu" enterkeyhint="done" style="flex:1 1 100%">' +
               '<button class="op" data-a="lieuok" data-id="' + x.id + '">Enregistrer</button>' +
@@ -459,23 +482,24 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
               '<button class="op" data-a="nodate" data-id="' + x.id + '">Sans date</button>';
       } else if(idea){
         ops = '<button class="op" data-a="totask" data-id="' + x.id + '">En faire une tâche</button>' +
-              '<button class="op" data-a="edit" data-id="' + x.id + '">Modifier</button>' +
+              '<button class="op" data-a="full" data-id="' + x.id + '">Modifier</button>' +
               '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button>';
       } else {
         ops = (x.done ? '' :
                 (x.due !== today() ? '<button class="op" data-a="today" data-id="' + x.id + '">Aujourd\'hui</button>' : '') +
                 (x.due !== addDays(1) ? '<button class="op" data-a="tomorrow" data-id="' + x.id + '">Demain</button>' : '') +
-                (view === "cal" ? '<button class="op" data-a="move" data-id="' + x.id + '">Déplacer</button>' : '<button class="op" data-a="date" data-id="' + x.id + '">Autre jour</button>') +
+                (view === "cal" ? '<button class="op" data-a="move" data-id="' + x.id + '">Déplacer</button>' : '') +
                 '<button class="op" data-a="prio" data-id="' + x.id + '">' + (x.priority === "haute" ? "Pas important" : "Important") + '</button>' +
-                '<button class="op" data-a="setlieu" data-id="' + x.id + '">' + (x.lieu ? "Changer le lieu" : "Ajouter un lieu") + '</button>') +
-              '<button class="op" data-a="edit" data-id="' + x.id + '">Modifier</button>' +
+                '') +
+              '<button class="op" data-a="full" data-id="' + x.id + '">Modifier</button>' +
               '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button>';
       }
       ops = '<div class="ops">' + ops + '</div>';
     }
-    return '<div class="item' + (x.done ? " done" : "") + (idea ? " idea" : "") + '">' +
+    return '<div class="item' + (open[x.id] ? " isopen" : "") + (x.done ? " done" : "") + (idea ? " idea" : "") + '">' +
       (idea ? '' : '<button class="check" data-a="done" data-id="' + x.id + '" aria-label="' + (x.done ? "Remettre à faire" : "C'est fait") + '">' + CHECK + '</button>') +
-      '<div class="body" data-a="open" data-id="' + x.id + '">' + titleHtml + when + ops + '</div></div>';
+      '<div class="body" data-a="open" data-id="' + x.id + '">' + titleHtml + when + ops + '</div>' +
+      '<button class="more" data-a="open" data-id="' + x.id + '" aria-label="Options : modifier, supprimer">' + DOTS + '</button></div>';
   }
 
   function render(){
@@ -642,7 +666,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   function update(id, p){ var x = find(id); if(!x) return; Object.assign(x, p); save(); render(); }
 
   $("list").addEventListener("click", function(e){
-    if(e.target.closest("input, a")) return;
+    if(e.target.closest("input, a, label")) return;
     var b = e.target.closest("[data-a]"); if(!b) return;
     var a = b.getAttribute("data-a"), id = b.getAttribute("data-id"), x = find(id); if(!x) return;
     if(a === "open"){ if(editing[id]) return; var was = open[id]; open = {}; editing = {}; if(!was) open[id] = true; render(); return; }
@@ -655,6 +679,9 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     else if(a === "nodate"){ open = {}; editing = {}; update(id, {due: null}); toast("Rangé dans « Plus tard »."); }
     else if(a === "prio"){ update(id, {priority: x.priority === "haute" ? "moyenne" : "haute"}); }
     else if(a === "edit"){ editing[id] = "title"; render(); }
+    else if(a === "full"){ editing = {}; editing[id] = "full"; render(); var f = document.querySelector('[data-form="' + id + '"] [data-f="title"]'); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
+    else if(a === "cancelform"){ editing = {}; open = {}; render(); }
+    else if(a === "saveform"){ saveForm(id); }
     else if(a === "setlieu"){ editing[id] = "lieu"; render(); }
     else if(a === "lieuok"){ var li = document.querySelector('input[data-a="lieu"][data-id="' + id + '"]'); commitLieu(li); }
     else if(a === "nolieu"){ editing = {}; update(id, {lieu: null}); toast("Lieu retiré."); }
@@ -672,6 +699,16 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       update(id, {due: inp.value}); toast("Prévu " + dayName(inp.value) + ".");
     }
   });
+  function saveForm(id){
+    var f = document.querySelector('[data-form="' + id + '"]'); if(!f) return;
+    function v(k){ var el = f.querySelector('[data-f="' + k + '"]'); return el ? el.value.trim() : undefined; }
+    var x = find(id); if(!x) return;
+    var p = {title: v("title") || x.title, lieu: v("lieu") || null};
+    if(x.type === "tache"){ p.due = v("due") || null; p.time = v("time") || null; }
+    editing = {}; open = {};
+    update(id, p);
+    toast(x.type === "tache" ? (p.due ? "Modifié, prévu " + dayName(p.due) + "." : "Modifié, rangé dans « Plus tard ».") : "Modifié.");
+  }
   function commitLieu(inp){
     if(!inp) return;
     var id = inp.getAttribute("data-id"), v = inp.value.trim().slice(0,140);
@@ -682,6 +719,8 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     editing = {}; if(v) update(id, {title: v}); else render();
   }
   $("list").addEventListener("keydown", function(e){
+    if(e.target.classList.contains("fld") && e.key === "Enter"){ e.preventDefault(); var fm = e.target.closest("[data-form]"); if(fm) saveForm(fm.getAttribute("data-form")); return; }
+    if(e.target.classList.contains("fld") && e.key === "Escape"){ editing = {}; open = {}; render(); return; }
     if(e.target.classList.contains("edit")){
       var isLieu = e.target.getAttribute("data-a") === "lieu";
       if(e.key === "Enter"){ e.preventDefault(); isLieu ? commitLieu(e.target) : commitTitle(e.target); }
@@ -728,8 +767,10 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
       var anyDate = found.some(function(f){ return f.explicitDate; });
       if(!anyDate) found.forEach(function(f){ if(f.type === "tache") f.due = calDay; });
     }
+    var addedIds = [];
     found.forEach(function(f){
-      items.push({id:newId(), createdAt:now, raw:raw, title:f.title, type:f.type, due:f.due, time:f.time, priority:f.priority, lieu:f.lieu || null, done:false, doneAt:null});
+      var nid = newId(); addedIds.push(nid);
+      items.push({id:nid, createdAt:now, raw:raw, title:f.title, type:f.type, due:f.due, time:f.time, priority:f.priority, lieu:f.lieu || null, done:false, doneAt:null});
     });
     save();
     draft.value = ""; grow();
@@ -737,8 +778,13 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     var target = bucket({type:first.type, due:first.due, done:false});
     if(view === "cal"){ if(first.due){ calDay = first.due; var fd = parse(first.due); calMonth = new Date(fd.getFullYear(), fd.getMonth(), 1, 12); } render(); }
     else if(target !== view) show(target); else render();
-    if(found.length > 1) toast(found.length + " choses ajoutées.");
-    else toast(first.type === "idee" ? "Gardé dans tes idées." : "Ajouté pour " + dayName(first.due) + (first.time ? " à " + fmtTime(first.time) : "") + ".");
+    var undo = function(){
+      items = items.filter(function(y){ return addedIds.indexOf(y.id) < 0; });
+      save(); render();
+      draft.value = raw; grow(); draft.focus();
+    };
+    if(found.length > 1) toast(found.length + " choses ajoutées.", "Corriger", undo);
+    else toast(first.type === "idee" ? "Gardé dans tes idées." : "Ajouté pour " + dayName(first.due) + (first.time ? " à " + fmtTime(first.time) : "") + ".", "Corriger", undo);
   }
 
   /* ================= dictée ================= */

@@ -1,6 +1,6 @@
 // Kapòk — fonctionne sans réseau, et affiche le rappel du matin.
 // Changer VERSION à chaque mise à jour.
-const VERSION = "kapok-v4-1";
+const VERSION = "kapok-v5-1";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/maskable-512.png",
