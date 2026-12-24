@@ -1,10 +1,11 @@
 // Kapòk — fonctionne sans réseau, et affiche le rappel du matin.
 // Changer VERSION à chaque mise à jour.
-const VERSION = "kapok-v6-1";
+const VERSION = "kapok-v7-1";
 const FILES = [
   "./", "index.html", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/maskable-512.png",
-  "fonts/bricolage-700.woff2", "fonts/bricolage-800.woff2", "fonts/instrument-400.woff2", "fonts/instrument-600.woff2"
+  "fonts/bricolage-700.woff2", "fonts/bricolage-800.woff2", "fonts/instrument-400.woff2", "fonts/instrument-600.woff2",
+  "lib/three.min.js", "brain3d.js", "brain-data.js"
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
