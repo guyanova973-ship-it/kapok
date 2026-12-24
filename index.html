@@ -85,6 +85,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .form .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fld{width:100%;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;min-height:42px}
 .fld:focus{outline:none;border-color:var(--focus)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
+.seg label{display:block;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:9px 6px;font-size:15px;color:var(--soft)}
+.seg input:checked + span{background:var(--ink);color:var(--paper);font-weight:600}
+.form.is-idee .when-fields{display:none}
 .form .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
 .op.main{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
 .item.idea{border-left:3px solid var(--green)}
@@ -462,11 +468,13 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
 
     if(open[x.id]){
       if(editing[x.id] === "full"){
-        ops = '<div class="form" data-form="' + x.id + '">' +
+        ops = '<div class="form' + (idea ? " is-idee" : "") + '" data-form="' + x.id + '">' +
+          '<div class="seg" role="radiogroup" aria-label="Type">' +
+            '<label><input type="radio" name="t-' + x.id + '" data-f="type" value="tache"' + (idea ? '' : ' checked') + '><span>À faire</span></label>' +
+            '<label><input type="radio" name="t-' + x.id + '" data-f="type" value="idee"' + (idea ? ' checked' : '') + '><span>Idée</span></label></div>' +
           '<label>Texte<input class="fld" data-f="title" value="' + esc(x.title) + '" enterkeyhint="done"></label>' +
-          (idea ? '' :
-            '<div class="row2"><label>Jour<input class="fld" type="date" data-f="due" value="' + esc(x.due || "") + '"></label>' +
-            '<label>Heure<input class="fld" type="time" data-f="time" value="' + esc(x.time || "") + '"></label></div>') +
+          '<div class="row2 when-fields"><label>Jour<input class="fld" type="date" data-f="due" value="' + esc(x.due || (idea ? today() : "")) + '"></label>' +
+          '<label>Heure<input class="fld" type="time" data-f="time" value="' + esc(x.time || "") + '"></label></div>' +
           '<label>Lieu<input class="fld" data-f="lieu" value="' + esc(x.lieu || "") + '" placeholder="Adresse ou commune" enterkeyhint="done"></label>' +
           '<div class="btns"><button class="op main" data-a="saveform" data-id="' + x.id + '">Enregistrer</button>' +
           '<button class="op" data-a="cancelform" data-id="' + x.id + '">Annuler</button>' +
@@ -481,7 +489,9 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
         ops = '<input type="date" data-a="setdate" data-id="' + x.id + '" value="' + esc(x.due || today()) + '" aria-label="Nouveau jour">' +
               '<button class="op" data-a="nodate" data-id="' + x.id + '">Sans date</button>';
       } else if(idea){
-        ops = '<button class="op" data-a="totask" data-id="' + x.id + '">En faire une tâche</button>' +
+        ops = '<button class="op" data-a="totask" data-id="' + x.id + '">À faire aujourd\'hui</button>' +
+              '<button class="op" data-a="totasktmr" data-id="' + x.id + '">À faire demain</button>' +
+              '<button class="op" data-a="totaskday" data-id="' + x.id + '">À faire un autre jour</button>' +
               '<button class="op" data-a="full" data-id="' + x.id + '">Modifier</button>' +
               '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button>';
       } else {
@@ -491,6 +501,7 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
                 (view === "cal" ? '<button class="op" data-a="move" data-id="' + x.id + '">Déplacer</button>' : '') +
                 '<button class="op" data-a="prio" data-id="' + x.id + '">' + (x.priority === "haute" ? "Pas important" : "Important") + '</button>' +
                 '') +
+              '<button class="op" data-a="toidea" data-id="' + x.id + '">C\'est une idée</button>' +
               '<button class="op" data-a="full" data-id="' + x.id + '">Modifier</button>' +
               '<button class="op danger" data-a="del" data-id="' + x.id + '">Supprimer</button>';
       }
@@ -685,7 +696,18 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     else if(a === "setlieu"){ editing[id] = "lieu"; render(); }
     else if(a === "lieuok"){ var li = document.querySelector('input[data-a="lieu"][data-id="' + id + '"]'); commitLieu(li); }
     else if(a === "nolieu"){ editing = {}; update(id, {lieu: null}); toast("Lieu retiré."); }
-    else if(a === "totask"){ open = {}; update(id, {type:"tache", due: today()}); toast("Ajouté à aujourd'hui."); }
+    else if(a === "totask" || a === "totasktmr"){
+      var dd = a === "totask" ? today() : addDays(1), was = {type:x.type, due:x.due, time:x.time};
+      open = {}; update(id, {type:"tache", due: dd, done:false});
+      toast("Passé en tâche pour " + dayName(dd) + ".", "Annuler", function(){ update(id, was); });
+    }
+    else if(a === "totaskday"){ editing = {}; editing[id] = "full"; render(); var fm = document.querySelector('[data-form="' + id + '"]');
+      if(fm){ var r = fm.querySelector('[data-f="type"][value="tache"]'); r.checked = true; fm.classList.remove("is-idee"); var dt = fm.querySelector('[data-f="due"]'); dt.focus(); try{ dt.showPicker && dt.showPicker(); }catch(_){} } }
+    else if(a === "toidea"){
+      var was2 = {type:x.type, due:x.due, time:x.time, done:x.done};
+      open = {}; update(id, {type:"idee", due:null, time:null, done:false});
+      toast("Rangé dans tes idées.", "Annuler", function(){ update(id, was2); });
+    }
     else if(a === "del"){
       var copy = JSON.parse(JSON.stringify(x));
       items = items.filter(function(y){ return y.id !== id; }); open = {}; save(); render();
@@ -694,6 +716,11 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
   });
   $("list").addEventListener("change", function(e){
     var inp = e.target;
+    if(inp.getAttribute("data-f") === "type"){
+      var fm = inp.closest("[data-form]"); if(fm){ fm.classList.toggle("is-idee", inp.value === "idee");
+        var dt = fm.querySelector('[data-f="due"]'); if(inp.value === "tache" && dt && !dt.value) dt.value = today(); }
+      return;
+    }
     if(inp.getAttribute("data-a") === "setdate" && inp.value){
       var id = inp.getAttribute("data-id"); open = {}; editing = {};
       update(id, {due: inp.value}); toast("Prévu " + dayName(inp.value) + ".");
@@ -703,11 +730,15 @@ input[type=date]{border:1px solid var(--line);background:var(--paper);color:var(
     var f = document.querySelector('[data-form="' + id + '"]'); if(!f) return;
     function v(k){ var el = f.querySelector('[data-f="' + k + '"]'); return el ? el.value.trim() : undefined; }
     var x = find(id); if(!x) return;
-    var p = {title: v("title") || x.title, lieu: v("lieu") || null};
-    if(x.type === "tache"){ p.due = v("due") || null; p.time = v("time") || null; }
+    var tsel = f.querySelector('[data-f="type"]:checked'), type = tsel ? tsel.value : x.type;
+    var p = {title: v("title") || x.title, lieu: v("lieu") || null, type: type};
+    if(type === "tache"){ p.due = v("due") || null; p.time = v("time") || null; }
+    else { p.due = null; p.time = null; p.done = false; }
+    var changed = type !== x.type;
     editing = {}; open = {};
     update(id, p);
-    toast(x.type === "tache" ? (p.due ? "Modifié, prévu " + dayName(p.due) + "." : "Modifié, rangé dans « Plus tard ».") : "Modifié.");
+    if(type === "idee") toast(changed ? "Rangé dans tes idées." : "Modifié.");
+    else toast((changed ? "Passé en tâche" : "Modifié") + (p.due ? ", prévu " + dayName(p.due) + "." : ", rangé dans « Plus tard »."));
   }
   function commitLieu(inp){
     if(!inp) return;
